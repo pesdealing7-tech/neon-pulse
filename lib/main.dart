@@ -51,7 +51,7 @@ class _NeonPulseAppState extends State<NeonPulseApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'نبض النيون | Neon Pulse',
+      title: 'flash DZ',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

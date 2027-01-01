@@ -55,7 +55,8 @@ void main() {
     await tester.pumpWidget(NeonPulseApp(game: game));
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('نبض النيون'), findsOneWidget);
+    expect(find.text('flash'), findsOneWidget);
+    expect(find.text('DZ'), findsOneWidget);
     expect(find.text('أعلى نتيجة: 250'), findsOneWidget);
 
     // Toggle difficulty.

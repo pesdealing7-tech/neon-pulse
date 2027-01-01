@@ -45,13 +45,13 @@ jobs:
         run: flutter build apk --release
 
       - name: Prepare APK artifact
-        run: cp build/app/outputs/flutter-apk/app-release.apk neon-pulse-release.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk flash-dz-release.apk
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neon-pulse-apk
-          path: neon-pulse-release.apk
+          name: flash-dz-apk
+          path: flash-dz-release.apk
 
       - name: Attach APK to GitHub Release
         env:
@@ -59,9 +59,9 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" neon-pulse-release.apk --clobber
+            gh release upload "$RELEASE_TAG" flash-dz-release.apk --clobber
           else
-            gh release create "$RELEASE_TAG" neon-pulse-release.apk \
-              --title "نبض النيون (Neon Pulse) $RELEASE_TAG" \
+            gh release create "$RELEASE_TAG" flash-dz-release.apk \
+              --title "flash DZ $RELEASE_TAG" \
               --generate-notes
           fi

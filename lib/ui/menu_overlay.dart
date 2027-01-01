@@ -93,34 +93,70 @@ class MenuOverlay extends StatelessWidget {
                       // Hero title block.
                       Column(
                         children: [
-                          Text(
-                            'نبض النيون',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 48,
-                              fontWeight: FontWeight.w900,
-                              color: NeonColors.textPrimary,
-                              letterSpacing: 1.2,
-                              shadows: [
-                                Shadow(
-                                  color: snapshot.selectedSkin.primary.withValues(alpha: 0.9),
-                                  blurRadius: 24,
-                                ),
-                                Shadow(
-                                  color: snapshot.selectedSkin.accent.withValues(alpha: 0.5),
-                                  blurRadius: 48,
-                                ),
-                              ],
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    'flash',
+                                    style: TextStyle(
+                                      fontSize: 50,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      color: NeonColors.textPrimary,
+                                      letterSpacing: 1.0,
+                                      shadows: [
+                                        Shadow(
+                                          color: const Color(0xFF00E676).withValues(alpha: 0.95),
+                                          blurRadius: 22,
+                                        ),
+                                        Shadow(
+                                          color: const Color(0xFF00C853).withValues(alpha: 0.55),
+                                          blurRadius: 42,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'DZ',
+                                    style: TextStyle(
+                                      fontSize: 50,
+                                      fontWeight: FontWeight.w900,
+                                      fontStyle: FontStyle.italic,
+                                      color: NeonColors.textPrimary,
+                                      letterSpacing: 1.5,
+                                      shadows: [
+                                        Shadow(
+                                          color: const Color(0xFFFF2A4B).withValues(alpha: 0.95),
+                                          blurRadius: 22,
+                                        ),
+                                        Shadow(
+                                          color: const Color(0xFFD50000).withValues(alpha: 0.55),
+                                          blurRadius: 42,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'NEON PULSE',
+                            'تحلّق فوق القصبة • أركيد النيون',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 6.5,
-                              color: snapshot.selectedSkin.primary.withValues(alpha: 0.85),
+                              color: snapshot.selectedSkin.primary.withValues(alpha: 0.9),
+                              shadows: const [
+                                Shadow(color: Color(0xCC000000), blurRadius: 8),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 18),
