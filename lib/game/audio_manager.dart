@@ -16,6 +16,29 @@ class AudioManager {
   /// Crash melody played on fatal collision when playing as Didine.
   static const String didineCrashClip = 'didine_crash.mp3';
 
+  static final AudioContext _sfxContext = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.ambient,
+    ),
+  );
+
+  static final AudioContext _voiceContext = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.music,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.gain,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: {AVAudioSessionOptions.mixWithOthers},
+    ),
+  );
+
   bool enabled;
 
   final Random _rng = Random();
@@ -43,11 +66,17 @@ class AudioManager {
       for (var i = 0; i < 4; i++) {
         final player = AudioPlayer();
         await player
+            .setAudioContext(_sfxContext)
+            .timeout(const Duration(seconds: 2));
+        await player
             .setPlayerMode(PlayerMode.lowLatency)
             .timeout(const Duration(seconds: 2));
         _pool.add(player);
       }
       final vp = AudioPlayer();
+      await vp
+          .setAudioContext(_voiceContext)
+          .timeout(const Duration(seconds: 2));
       _voiceCompleteSub = vp.onPlayerComplete.listen((_) {
         _isVoicePlaying = false;
       });
@@ -97,7 +126,7 @@ class AudioManager {
       unawaited(
         _voicePlayer!
             .stop()
-            .then((_) => _voicePlayer!.setVolume(0.92))
+            .then((_) => _voicePlayer!.setVolume(0.95))
             .then((_) => _voicePlayer!.play(AssetSource('audio/$clip')))
             .catchError((_) {
           _isVoicePlaying = false;
@@ -117,13 +146,13 @@ class AudioManager {
     } catch (_) {}
   }
 
-  void playOrb() => _play('orb.wav', volume: 0.62);
-  void playNearMiss() => _play('near_miss.wav', volume: 0.58);
-  void playShieldPickup() => _play('shield_pickup.wav', volume: 0.72);
-  void playShieldBreak() => _play('shield_break.wav', volume: 0.78);
-  void playSlowMo() => _play('slowmo.wav', volume: 0.68);
-  void playLevelUp() => _play('level_up.wav', volume: 0.72);
-  void playUiTap() => _play('ui_tap.wav', volume: 0.45);
+  void playOrb() => _play('orb.wav', volume: 0.48);
+  void playNearMiss() => _play('near_miss.wav', volume: 0.48);
+  void playShieldPickup() => _play('shield_pickup.wav', volume: 0.65);
+  void playShieldBreak() => _play('shield_break.wav', volume: 0.72);
+  void playSlowMo() => _play('slowmo.wav', volume: 0.62);
+  void playLevelUp() => _play('level_up.wav', volume: 0.65);
+  void playUiTap() => _play('ui_tap.wav', volume: 0.42);
 
   void playGameOver({bool isDidine = false}) {
     stopVoice();

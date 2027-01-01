@@ -611,6 +611,9 @@ class NeonPulseGame extends FlameGame
         final pts = (GameConfig.orbBasePoints * _combo * difficulty.scoreMultiplier).round();
         _rawScore += pts;
         audio.playOrb();
+        if (selectedSkin == ShipSkin.pulse) {
+          audio.playRandomDidineVoice();
+        }
         add(
           NeonParticleBurst(
             origin: origin,
