@@ -193,6 +193,7 @@ class NeonPulseGame extends FlameGame
   }
 
   void startGame() {
+    audio.stopVoice();
     audio.playUiTap();
     _clearEntities();
 
@@ -210,7 +211,7 @@ class NeonPulseGame extends FlameGame
     _slowMoTimer = 0;
     _spawnTimer = 0.65 * difficulty.spawnFactor;
     _powerUpTimer = 8.0 + _rng.nextDouble() * 4.0;
-    _voiceTimer = 4.0 + _rng.nextDouble() * 3.5;
+    _voiceTimer = 1.8 + _rng.nextDouble() * 1.6;
     _elapsedRunTime = 0;
     _gameOverDelay = 0;
     _pendingGameOver = false;
@@ -413,10 +414,12 @@ class NeonPulseGame extends FlameGame
     }
 
     if (selectedSkin == ShipSkin.pulse && AudioManager.didineVoiceClips.isNotEmpty) {
-      _voiceTimer -= safeDt;
-      if (_voiceTimer <= 0) {
-        audio.playRandomDidineVoice();
-        _voiceTimer = 6.5 + _rng.nextDouble() * 5.5;
+      if (!audio.isVoicePlaying) {
+        _voiceTimer -= safeDt;
+        if (_voiceTimer <= 0) {
+          audio.playRandomDidineVoice();
+          _voiceTimer = 3.5 + _rng.nextDouble() * 4.5;
+        }
       }
     }
 

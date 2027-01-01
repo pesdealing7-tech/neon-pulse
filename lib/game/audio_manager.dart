@@ -9,20 +9,25 @@ class AudioManager {
 
   /// Random voice clips played while playing as Didine (placed in assets/audio/).
   static const List<String> didineVoiceClips = [
-    // Add uploaded MP3 filenames here, e.g. 'didine_1.mp3', 'didine_2.mp3'.
+    'didine_1.mp3',
+    'didine_2.mp3',
   ];
 
-  /// Optional crash melody played on collision when playing as Didine.
-  static const String? didineCrashClip = null;
+  /// Crash melody played on fatal collision when playing as Didine.
+  static const String didineCrashClip = 'didine_crash.mp3';
 
   bool enabled;
 
   final Random _rng = Random();
   final List<AudioPlayer> _pool = [];
   AudioPlayer? _voicePlayer;
+  StreamSubscription<void>? _voiceCompleteSub;
+  bool _isVoicePlaying = false;
   int _poolIndex = 0;
   int _lastVoiceIndex = -1;
   bool _initialized = false;
+
+  bool get isVoicePlaying => _isVoicePlaying;
 
   void setEnabled(bool value) {
     enabled = value;
@@ -42,11 +47,16 @@ class AudioManager {
             .timeout(const Duration(seconds: 2));
         _pool.add(player);
       }
-      _voicePlayer = AudioPlayer();
+      final vp = AudioPlayer();
+      _voiceCompleteSub = vp.onPlayerComplete.listen((_) {
+        _isVoicePlaying = false;
+      });
+      _voicePlayer = vp;
     } catch (_) {
       // Gracefully ignore audio backend failures (e.g., headless test runners).
       _pool.clear();
       _voicePlayer = null;
+      _isVoicePlaying = false;
     }
   }
 
@@ -67,9 +77,14 @@ class AudioManager {
     }
   }
 
-  /// Plays a random Didine MP3 voice clip (avoiding repeating the exact last clip).
+  /// Plays a random Didine MP3 clip if one isn't already playing.
   void playRandomDidineVoice() {
-    if (!enabled || didineVoiceClips.isEmpty || _voicePlayer == null) return;
+    if (!enabled ||
+        didineVoiceClips.isEmpty ||
+        _voicePlayer == null ||
+        _isVoicePlaying) {
+      return;
+    }
     var index = _rng.nextInt(didineVoiceClips.length);
     if (didineVoiceClips.length > 1 && index == _lastVoiceIndex) {
       index = (index + 1 + _rng.nextInt(didineVoiceClips.length - 1)) %
@@ -77,18 +92,24 @@ class AudioManager {
     }
     _lastVoiceIndex = index;
     final clip = didineVoiceClips[index];
+    _isVoicePlaying = true;
     try {
       unawaited(
         _voicePlayer!
             .stop()
-            .then((_) => _voicePlayer!.setVolume(0.9))
+            .then((_) => _voicePlayer!.setVolume(0.92))
             .then((_) => _voicePlayer!.play(AssetSource('audio/$clip')))
-            .catchError((_) {}),
+            .catchError((_) {
+          _isVoicePlaying = false;
+        }),
       );
-    } catch (_) {}
+    } catch (_) {
+      _isVoicePlaying = false;
+    }
   }
 
   void stopVoice() {
+    _isVoicePlaying = false;
     final vp = _voicePlayer;
     if (vp == null) return;
     try {
@@ -106,23 +127,29 @@ class AudioManager {
 
   void playGameOver({bool isDidine = false}) {
     stopVoice();
-    final crashClip = didineCrashClip;
-    if (isDidine && crashClip != null && _voicePlayer != null && enabled) {
+    if (isDidine && _voicePlayer != null && enabled) {
+      _isVoicePlaying = true;
       try {
         unawaited(
           _voicePlayer!
               .stop()
               .then((_) => _voicePlayer!.setVolume(0.95))
-              .then((_) => _voicePlayer!.play(AssetSource('audio/$crashClip')))
-              .catchError((_) {}),
+              .then((_) => _voicePlayer!.play(AssetSource('audio/$didineCrashClip')))
+              .catchError((_) {
+            _isVoicePlaying = false;
+          }),
         );
         return;
-      } catch (_) {}
+      } catch (_) {
+        _isVoicePlaying = false;
+      }
     }
     _play('game_over.wav', volume: 0.76);
   }
 
   void dispose() {
+    unawaited(_voiceCompleteSub?.cancel());
+    _voiceCompleteSub = null;
     for (final player in _pool) {
       unawaited(player.dispose().catchError((_) {}));
     }
@@ -131,5 +158,6 @@ class AudioManager {
       unawaited(_voicePlayer!.dispose().catchError((_) {}));
       _voicePlayer = null;
     }
+    _isVoicePlaying = false;
   }
 }
