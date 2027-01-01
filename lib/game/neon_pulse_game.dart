@@ -98,6 +98,7 @@ class NeonPulseGame extends FlameGame
   double _slowMoTimer = 0;
   double _spawnTimer = 0.6;
   double _powerUpTimer = 8.5;
+  double _voiceTimer = 5.0;
   double _elapsedRunTime = 0;
   double _gameOverDelay = 0;
   bool _pendingGameOver = false;
@@ -209,6 +210,7 @@ class NeonPulseGame extends FlameGame
     _slowMoTimer = 0;
     _spawnTimer = 0.65 * difficulty.spawnFactor;
     _powerUpTimer = 8.0 + _rng.nextDouble() * 4.0;
+    _voiceTimer = 4.0 + _rng.nextDouble() * 3.5;
     _elapsedRunTime = 0;
     _gameOverDelay = 0;
     _pendingGameOver = false;
@@ -223,6 +225,7 @@ class NeonPulseGame extends FlameGame
 
   void pauseGame() {
     if (_state != GameState.playing) return;
+    audio.stopVoice();
     audio.playUiTap();
     _state = GameState.paused;
     _syncOverlays();
@@ -238,6 +241,7 @@ class NeonPulseGame extends FlameGame
   }
 
   void returnToMenu() {
+    audio.stopVoice();
     audio.playUiTap();
     _clearEntities();
     _state = GameState.menu;
@@ -406,6 +410,14 @@ class NeonPulseGame extends FlameGame
     if (_powerUpTimer <= 0) {
       _spawnPowerUp();
       _powerUpTimer = 10.0 + _rng.nextDouble() * 5.0;
+    }
+
+    if (selectedSkin == ShipSkin.pulse && AudioManager.didineVoiceClips.isNotEmpty) {
+      _voiceTimer -= safeDt;
+      if (_voiceTimer <= 0) {
+        audio.playRandomDidineVoice();
+        _voiceTimer = 6.5 + _rng.nextDouble() * 5.5;
+      }
     }
 
     _hudSyncTimer += safeDt;
@@ -750,7 +762,7 @@ class NeonPulseGame extends FlameGame
     }
 
     player.isAlive = false;
-    audio.playGameOver();
+    audio.playGameOver(isDidine: selectedSkin == ShipSkin.pulse);
     _triggerShake(14.0, 0.42);
     _safeHapticHeavy();
 

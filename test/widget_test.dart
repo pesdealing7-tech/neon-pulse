@@ -28,10 +28,16 @@ void main() {
     expect(store.selectedSkin, ShipSkin.pulse);
     expect(store.difficulty, DifficultyMode.normal);
 
-    final firstRecord = await store.recordRun(score: 120, orbsCollected: 25);
+    // Harder unlock costs: Didine=0, Gamarji=250, Raouf=650, Trap King=1200.
+    expect(ShipSkin.nova.isUnlocked(200), isFalse);
+    expect(ShipSkin.nova.isUnlocked(250), isTrue);
+    expect(ShipSkin.phantom.isUnlocked(649), isFalse);
+    expect(ShipSkin.viper.isUnlocked(1199), isFalse);
+
+    final firstRecord = await store.recordRun(score: 120, orbsCollected: 260);
     expect(firstRecord, isTrue);
     expect(store.bestScore, 120);
-    expect(store.totalOrbs, 25);
+    expect(store.totalOrbs, 260);
 
     await store.setSoundEnabled(false);
     await store.setDifficulty(DifficultyMode.hard);
@@ -48,7 +54,7 @@ void main() {
   testWidgets('NeonPulseApp menu supports difficulty, hangar, sound, and play', (tester) async {
     SharedPreferences.setMockInitialValues({
       'neon_pulse_best_score': 250,
-      'neon_pulse_total_orbs': 30,
+      'neon_pulse_total_orbs': 300,
     });
     final game = NeonPulseGame(audio: _NoopAudioManager());
 
@@ -70,12 +76,12 @@ void main() {
     expect(game.soundEnabled, isFalse);
     expect(find.byIcon(Icons.volume_off_rounded), findsOneWidget);
 
-    // Open hangar and equip unlocked Nova skin (requires 20 orbs, have 30).
-    await tester.tap(find.text('المركبات (النبض)'));
+    // Open hangar and equip unlocked Gamarji skin (requires 250 orbs, have 300).
+    await tester.tap(find.text('المركبات (ديدين)'));
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('حظيرة المركبات'), findsOneWidget);
 
-    await tester.tap(find.text('نوفا'));
+    await tester.tap(find.text('قمارجي'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.selectedSkin, ShipSkin.nova);
 

@@ -64,11 +64,12 @@ enum DifficultyMode {
   }
 }
 
-/// Unlockable neon ship silhouettes and color themes.
+/// Unlockable character vehicles with glowing neon auras and portraits.
 enum ShipSkin {
   pulse(
     id: 'pulse',
-    name: 'النبض',
+    name: 'ديدين',
+    assetFile: 'didine.png',
     requiredOrbs: 0,
     primary: Color(0xFF00F5FF),
     accent: Color(0xFF00A6FF),
@@ -76,24 +77,27 @@ enum ShipSkin {
   ),
   nova(
     id: 'nova',
-    name: 'نوفا',
-    requiredOrbs: 20,
-    primary: Color(0xFFFFB703),
-    accent: Color(0xFFFF5E3A),
-    hull: Color(0xFF281205),
+    name: 'قمارجي',
+    assetFile: 'gamarji.png',
+    requiredOrbs: 250,
+    primary: Color(0xFFFFD166),
+    accent: Color(0xFFFF9F1C),
+    hull: Color(0xFF281A05),
   ),
   phantom(
     id: 'phantom',
-    name: 'الشبح',
-    requiredOrbs: 50,
+    name: 'رؤوف',
+    assetFile: 'raouf.png',
+    requiredOrbs: 650,
     primary: Color(0xFFC084FC),
     accent: Color(0xFFFF2A85),
     hull: Color(0xFF1D0B2B),
   ),
   viper(
     id: 'viper',
-    name: 'الزمرد',
-    requiredOrbs: 100,
+    name: 'طراب كينغ',
+    assetFile: 'trapking.png',
+    requiredOrbs: 1200,
     primary: Color(0xFF00FFA3),
     accent: Color(0xFF00C2FF),
     hull: Color(0xFF05241A),
@@ -102,6 +106,7 @@ enum ShipSkin {
   const ShipSkin({
     required this.id,
     required this.name,
+    required this.assetFile,
     required this.requiredOrbs,
     required this.primary,
     required this.accent,
@@ -110,10 +115,14 @@ enum ShipSkin {
 
   final String id;
   final String name;
+  final String assetFile;
   final int requiredOrbs;
   final Color primary;
   final Color accent;
   final Color hull;
+
+  String get assetPath => 'assets/images/ships/$assetFile';
+  String get flameImageKey => 'ships/$assetFile';
 
   bool isUnlocked(int totalOrbs) => totalOrbs >= requiredOrbs;
 

@@ -1,17 +1,18 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
+import 'package:flame/flame.dart';
 
 import '../constants.dart';
 import '../neon_pulse_game.dart';
 import 'collectible.dart';
 import 'obstacle.dart';
 
-/// Draws any [ShipSkin] silhouette centered at (0, 0) with radius ~20px.
+/// Fallback neon silhouette drawn before portrait sprites finish loading.
 void drawShipSkin(Canvas canvas, ShipSkin skin, {double flicker = 1.0}) {
-  // Thruster flame.
   final flamePath = Path()
     ..moveTo(-5.5, 11)
     ..lineTo(0, 11 + 16 * flicker)
@@ -28,82 +29,15 @@ void drawShipSkin(Canvas canvas, ShipSkin skin, {double flicker = 1.0}) {
     Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.9),
   );
 
-  final Path shipPath;
-  final Path corePath;
+  final shipPath = Path()
+    ..moveTo(0, -21)
+    ..lineTo(17, 15)
+    ..lineTo(6, 9)
+    ..lineTo(0, 13)
+    ..lineTo(-6, 9)
+    ..lineTo(-17, 15)
+    ..close();
 
-  switch (skin) {
-    case ShipSkin.pulse:
-      shipPath = Path()
-        ..moveTo(0, -21)
-        ..lineTo(17, 15)
-        ..lineTo(6, 9)
-        ..lineTo(0, 13)
-        ..lineTo(-6, 9)
-        ..lineTo(-17, 15)
-        ..close();
-      corePath = Path()
-        ..moveTo(0, -10)
-        ..lineTo(5.5, 4)
-        ..lineTo(-5.5, 4)
-        ..close();
-    case ShipSkin.nova:
-      shipPath = Path()
-        ..moveTo(0, -22)
-        ..lineTo(8, -4)
-        ..lineTo(19, 10)
-        ..lineTo(12, 16)
-        ..lineTo(5, 8)
-        ..lineTo(0, 14)
-        ..lineTo(-5, 8)
-        ..lineTo(-12, 16)
-        ..lineTo(-19, 10)
-        ..lineTo(-8, -4)
-        ..close();
-      corePath = Path()
-        ..moveTo(0, -12)
-        ..lineTo(5, 1)
-        ..lineTo(0, 6)
-        ..lineTo(-5, 1)
-        ..close();
-    case ShipSkin.phantom:
-      shipPath = Path()
-        ..moveTo(0, -23)
-        ..lineTo(6, -6)
-        ..lineTo(19, 16)
-        ..lineTo(8, 12)
-        ..lineTo(3, 18)
-        ..lineTo(0, 11)
-        ..lineTo(-3, 18)
-        ..lineTo(-8, 12)
-        ..lineTo(-19, 16)
-        ..lineTo(-6, -6)
-        ..close();
-      corePath = Path()
-        ..moveTo(0, -11)
-        ..lineTo(4.2, 5)
-        ..lineTo(0, 2)
-        ..lineTo(-4.2, 5)
-        ..close();
-    case ShipSkin.viper:
-      shipPath = Path()
-        ..moveTo(0, -22)
-        ..lineTo(13, -7)
-        ..lineTo(18, 8)
-        ..lineTo(8, 16)
-        ..lineTo(0, 11)
-        ..lineTo(-8, 16)
-        ..lineTo(-18, 8)
-        ..lineTo(-13, -7)
-        ..close();
-      corePath = Path()
-        ..moveTo(0, -12)
-        ..lineTo(7, -1)
-        ..lineTo(0, 6)
-        ..lineTo(-7, -1)
-        ..close();
-  }
-
-  // Bloom halo.
   canvas.drawPath(
     shipPath,
     Paint()
@@ -112,11 +46,7 @@ void drawShipSkin(Canvas canvas, ShipSkin skin, {double flicker = 1.0}) {
       ..strokeWidth = 8.0
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
   );
-
-  // Dark metallic interior.
   canvas.drawPath(shipPath, Paint()..color = skin.hull);
-
-  // Crisp neon outline.
   canvas.drawPath(
     shipPath,
     Paint()
@@ -125,9 +55,6 @@ void drawShipSkin(Canvas canvas, ShipSkin skin, {double flicker = 1.0}) {
       ..strokeWidth = 2.6
       ..strokeJoin = StrokeJoin.round,
   );
-
-  // Glowing cockpit core.
-  canvas.drawPath(corePath, Paint()..color = NeonColors.playerCore);
 }
 
 class _TrailPoint {
@@ -136,8 +63,8 @@ class _TrailPoint {
   double y;
 }
 
-/// The player-controlled neon ship with skin support, smooth banking,
-/// ribbon trail, shield aura, and forgiving collision detection.
+/// Player vehicle rendering the selected character portrait with neon aura,
+/// thruster exhaust ribbon, smooth banking, shield ring, and fair hitbox.
 class PlayerShip extends PositionComponent
     with HasGameReference<NeonPulseGame>, CollisionCallbacks {
   PlayerShip()
@@ -147,6 +74,7 @@ class PlayerShip extends PositionComponent
           priority: 10,
         );
 
+  final Map<ShipSkin, Image> _sprites = {};
   final List<_TrailPoint> _trail = [];
   double _trailTimer = 0;
   double _time = 0;
@@ -169,6 +97,18 @@ class PlayerShip extends PositionComponent
       ),
     );
     resetToCenter();
+    unawaited(_preloadSprites());
+  }
+
+  Future<void> _preloadSprites() async {
+    for (final skin in ShipSkin.values) {
+      try {
+        final img = await Flame.images.load(skin.flameImageKey);
+        _sprites[skin] = img;
+      } catch (_) {
+        // Keep graceful fallback silhouette if image fails to load in tests.
+      }
+    }
   }
 
   void resetToCenter() {
@@ -187,7 +127,7 @@ class PlayerShip extends PositionComponent
   }
 
   void setTargetX(double rawX) {
-    final margin = size.x * 0.52 + GameConfig.playfieldInset * 0.4;
+    final margin = size.x * 0.56 + GameConfig.playfieldInset * 0.4;
     final minX = game.playLeft + margin;
     final maxX = game.playRight - margin;
     if (maxX >= minX) {
@@ -235,7 +175,7 @@ class PlayerShip extends PositionComponent
     }
 
     final vx = dt > 0 ? (position.x - prevX) / dt : 0.0;
-    final targetTilt = (vx / 700.0).clamp(-0.42, 0.42);
+    final targetTilt = (vx / 750.0).clamp(-0.34, 0.34);
     _tilt += (targetTilt - _tilt) * (1 - exp(-14 * dt));
 
     final trailSpeed = game.state == GameState.playing
@@ -249,7 +189,7 @@ class PlayerShip extends PositionComponent
     _trailTimer += dt;
     if (_trailTimer >= 0.016) {
       _trailTimer = 0;
-      _trail.insert(0, _TrailPoint(position.x, position.y + 12));
+      _trail.insert(0, _TrailPoint(position.x, position.y + 18));
       if (_trail.length > 20) {
         _trail.removeLast();
       }
@@ -296,8 +236,8 @@ class PlayerShip extends PositionComponent
             _trail[i + 1].y - position.y + size.y / 2);
         final paint = Paint()
           ..color = (hasShield ? NeonColors.shieldEmerald : skin.primary)
-              .withValues(alpha: t * t * 0.55)
-          ..strokeWidth = 2.0 + t * 11.0
+              .withValues(alpha: t * t * 0.58)
+          ..strokeWidth = 2.0 + t * 12.0
           ..strokeCap = StrokeCap.round;
         canvas.drawLine(p1, p2, paint);
       }
@@ -308,11 +248,52 @@ class PlayerShip extends PositionComponent
     canvas.rotate(_tilt);
 
     final flicker = 0.8 + 0.35 * sin(_time * 42);
-    drawShipSkin(canvas, skin, flicker: flicker);
+    final sprite = _sprites[skin];
+
+    if (sprite != null) {
+      // Glowing jet thruster flame beneath portrait.
+      final flamePath = Path()
+        ..moveTo(-7, 16)
+        ..lineTo(0, 16 + 18 * flicker)
+        ..lineTo(7, 16)
+        ..close();
+      canvas.drawPath(
+        flamePath,
+        Paint()
+          ..color = skin.accent.withValues(alpha: 0.78)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+      canvas.drawPath(
+        flamePath,
+        Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.92),
+      );
+
+      // Soft pulsing neon halo behind character head.
+      final haloPulse = 1.0 + 0.08 * sin(_time * 5.5);
+      canvas.drawCircle(
+        Offset.zero,
+        24.0 * haloPulse,
+        Paint()
+          ..color = skin.primary.withValues(alpha: 0.36)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+      );
+
+      const drawSize = 54.0;
+      final srcRect = Rect.fromLTWH(0, 0, sprite.width.toDouble(), sprite.height.toDouble());
+      final dstRect = Rect.fromCenter(center: Offset.zero, width: drawSize, height: drawSize);
+      canvas.drawImageRect(
+        sprite,
+        srcRect,
+        dstRect,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    } else {
+      drawShipSkin(canvas, skin, flicker: flicker);
+    }
 
     if (hasShield) {
       final pulse = 1.0 + 0.08 * sin(_time * 8.0);
-      final shieldRadius = 28.0 * pulse;
+      final shieldRadius = 32.0 * pulse;
       canvas.drawCircle(
         Offset.zero,
         shieldRadius,
